@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Stage {
+  CANDIDATADO
+  TRIAGEM
+  TESTE
+  ENTREVISTA
+  PROPOSTA
+  REJEITADO
+  SEM_RESPOSTA
+}
+
+model Application {
+  id               Int      @id @default(autoincrement())
+  company          String
+  role             String
+  appliedAt        DateTime
+  stage            Stage    @default(CANDIDATADO)
+  source           String?
+  workMode         String?
+  link             String?
+  salary           Int?
+  recruiterName    String?
+  recruiterContact String?
+  notes            String?
+  lastContactAt    DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([stage])
+  @@index([appliedAt])
+}
