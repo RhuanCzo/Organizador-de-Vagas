@@ -8,7 +8,8 @@ import { z, ZodError } from "zod"
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
 const prisma = new PrismaClient({ adapter })
 const app = express()
-app.use(cors())
+const origins = process.env.CORS_ORIGIN?.split(",").map((o) => o.trim())
+app.use(cors(origins ? { origin: origins } : undefined))
 app.use(express.json())
 
 const text = (max: number) => z.string().trim().max(max).nullish()
@@ -33,6 +34,8 @@ const handle =
   (req: Request, res: Response, next: NextFunction) =>
     fn(req, res).catch(next)
 
+app.get("/health", (_req, res) => res.json({ ok: true }))
+
 app.get("/api/applications", handle(async (_req, res) => {
   res.json(await prisma.application.findMany({ orderBy: { appliedAt: "desc" } }))
 }))
@@ -55,7 +58,6 @@ app.put("/api/applications/:id", handle(async (req, res) => {
   )
 }))
 
-// Mover de etapa (kanban) também conta como contato
 app.patch("/api/applications/:id/stage", handle(async (req, res) => {
   const { stage } = z.object({ stage: z.nativeEnum(Stage) }).parse(req.body)
   res.json(
@@ -66,7 +68,6 @@ app.patch("/api/applications/:id/stage", handle(async (req, res) => {
   )
 }))
 
-// "Registrei contato": zera o contador de follow-up
 app.patch("/api/applications/:id/contact", handle(async (req, res) => {
   res.json(
     await prisma.application.update({
